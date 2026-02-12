@@ -1,27 +1,20 @@
 import cv2
 import mediapipe as mp
-import keyboard
-import pygetwindow as gw
+import pyautogui
 import time
 import os
 
+pyautogui.FAILSAFE = False
+
 # -----------------------------
-# Open & Focus Spotify
+# Open Spotify
 # -----------------------------
 try:
     os.startfile("spotify:")
     print("Opening Spotify...")
-    time.sleep(6)
-
-    windows = gw.getWindowsWithTitle("Spotify")
-    if windows:
-        windows[0].activate()
-        time.sleep(1)
-        keyboard.send("play/pause media")
-        print("Spotify Focused & Playing")
-
-except Exception as e:
-    print("Spotify error:", e)
+    time.sleep(4)
+except:
+    print("Spotify open failed")
 
 # -----------------------------
 # MediaPipe Setup
@@ -40,20 +33,14 @@ options = HandLandmarkerOptions(
 landmarker = HandLandmarker.create_from_options(options)
 
 # -----------------------------
-# Camera Setup
+# Camera
 # -----------------------------
 cap = cv2.VideoCapture(0)
-
-last_volume_time = 0
 last_action_time = 0
-
-VOLUME_DELAY = 0.1
-ACTION_DELAY = 0.8
-
+cooldown = 0.4   # 🔥 FAST response
 action_text = ""
 
-print("Gesture Control Started...")
-print("Press Q to Quit")
+print("Gesture Control Started")
 
 while True:
     ret, frame = cap.read()
@@ -80,36 +67,34 @@ while True:
         thumb_up = landmarks[4].y < landmarks[3].y
         current_time = time.time()
 
-        # FAST VOLUME
-        if current_time - last_volume_time > VOLUME_DELAY:
+        if current_time - last_action_time > cooldown:
 
+            # 👍 Volume Up
             if thumb_up and fingers == 0:
-                keyboard.send("volume up")
+                pyautogui.press("volumeup", presses=2)
                 action_text = "Volume Up"
-                last_volume_time = current_time
 
+            # ✊ Volume Down
             elif fingers == 0:
-                keyboard.send("volume down")
+                pyautogui.press("volumedown", presses=2)
                 action_text = "Volume Down"
-                last_volume_time = current_time
 
-        # MEDIA CONTROLS
-        if current_time - last_action_time > ACTION_DELAY:
-
-            if fingers == 1:
-                keyboard.send("next track")
+            # 👆 Next Track
+            elif fingers == 1:
+                pyautogui.hotkey("ctrl", "right")
                 action_text = "Next Track"
-                last_action_time = current_time
 
+            # ✌ Previous Track
             elif fingers == 2:
-                keyboard.send("previous track")
+                pyautogui.hotkey("ctrl", "left")
                 action_text = "Previous Track"
-                last_action_time = current_time
 
+            # ✋ Play / Pause
             elif fingers >= 4:
-                keyboard.send("play/pause media")
+                pyautogui.press("space")
                 action_text = "Play / Pause"
-                last_action_time = current_time
+
+            last_action_time = current_time
 
     cv2.putText(frame, action_text, (20, 50),
                 cv2.FONT_HERSHEY_SIMPLEX, 1,
